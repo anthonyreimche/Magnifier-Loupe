@@ -40,7 +40,15 @@ describe.each([
   });
 });
 
-it("draws the Library button as the Library toolbar's own buttons", () => {
+it("draws the Develop button with the kit's status-bar button", () => {
+  render(<DevelopLoupeButton />);
+  expect(button().dataset.kit).toBe("StatusButton");
+});
+
+it("draws the Library button with the kit's toolbar button, lit while on", () => {
   render(<LibraryLoupeButton />);
-  expect(button().className).toBe("sl-library-toolbar-action");
+  expect(button().dataset.kit).toBe("ToolbarButton");
+  expect(button().dataset.active).toBe("false");
+  fireEvent.click(button());
+  expect(button().dataset.active).toBe("true");
 });

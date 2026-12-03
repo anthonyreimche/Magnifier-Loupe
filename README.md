@@ -6,7 +6,7 @@ A Safelight extension that puts a round magnifier over the Develop photo or the 
 
 - Press the backtick key (**`**), or click **Loupe** in the Develop status bar or the Library toolbar, to turn the loupe on or off.
 - It follows the pointer while the pointer is over the photo, and hides everywhere else.
-- **Alt+wheel**, or **Alt+=** and **Alt+-**, change the magnification. **Shift+wheel** makes the loupe larger or smaller, from 120 to 480 px. The loupe keeps the magnification and size you left it at. On a high-density screen at 100 % in Develop it stays a little smaller, so one patch of the photo fills it.
+- **Alt+wheel**, or **Alt+=** and **Alt+-**, change the magnification. **Shift+wheel** makes the loupe larger or smaller, from 120 to 480 px, except in Develop while a brush is held, where it stays the brush's size. The loupe keeps the magnification and size you left it at. On a high-density screen at 100 % in Develop it stays a little smaller, so one patch of the photo fills it.
 - **Shift+backtick** parks the loupe where it is, so it stays put while you move the pointer. Drag its ring to move it, and press **Shift+backtick** again to have it follow the pointer.
 - Change the shortcuts in **Preferences ▸ Shortcuts**.
 
@@ -22,7 +22,7 @@ The pixels it enlarges are the ones Develop works with, which is at most the **D
 
 Both follow your screen's scaling and the interface scale in Preferences, and are drawn at your screen's own pixels. From 200 % up, pixels are drawn as squares, so you see the photo's own pixels rather than a blur of them.
 
-Needs Safelight 3.2.7 or later.
+Needs Safelight 3.2.9 or later.
 
 ## Licence
 

@@ -226,6 +226,42 @@ describe("the Develop loupe", () => {
     expect(patch.bitmap.closed).toBe(true);
   });
 
+  it("follows the canvas when it moves under a resting pointer", () => {
+    const root = show();
+    move(500, 350);
+    expect(lens().style.transform).toBe("translate(280px, 180px)");
+    // Opening a photo from the Library lays the canvas out again, 240 px to the right.
+    layOut(root, { ...AREA, left: 340 });
+    act(() => rig.overlay.setState({ nonce: 1 }));
+    act(() => flushFrames());
+    expect(lens().style.transform).toBe("translate(40px, 180px)");
+  });
+
+  it("asks again when the clipping warning or soft proof is turned on or off", async () => {
+    show();
+    move(500, 350);
+    await settle(0, patchAt(1910, 1410));
+    act(() => {
+      rig.develop.setState({ showClipping: 3 });
+      flushFrames();
+    });
+    expect(rig.asked).toHaveLength(2);
+    await settle(1, patchAt(1910, 1410));
+    act(() => {
+      rig.develop.setState({ proof: true });
+      flushFrames();
+    });
+    expect(rig.asked).toHaveLength(3);
+  });
+
+  it("labels its magnification at the kit's small size, which grows with Larger text", () => {
+    show();
+    move(500, 350);
+    const badge = lens().querySelector<HTMLElement>("[data-loupe-badge]")!;
+    expect(badge.textContent).toBe("200%");
+    expect(badge.style.fontSize).toBe("var(--sl-text-xs)");
+  });
+
   it("takes no pointer events: clicks, pans and zooms reach the canvas", () => {
     const root = show();
     move(500, 350);
@@ -247,6 +283,28 @@ describe("the wheel over the Develop loupe", () => {
     wheel({ shiftKey: true, deltaY: 0, deltaX: 100 });
     expect(rig.settings.get(DIAMETER_KEY)).toBe(200);
     expect(wheel({ ctrlKey: true }).defaultPrevented).toBe(false);
+  });
+
+  it("leaves Shift+wheel to a held brush, which resizes it as without the loupe", () => {
+    show();
+    move(500, 350);
+    // Core's brush gesture: a capture listener on the canvas frame that takes the roll.
+    const frame = document.createElement("div");
+    document.body.append(frame);
+    frame.addEventListener(
+      "wheel",
+      (e) => {
+        if (!e.shiftKey) return;
+        e.preventDefault();
+        e.stopPropagation();
+      },
+      { capture: true },
+    );
+    act(() => void frame.dispatchEvent(new WheelEvent("wheel", { clientX: 500, clientY: 350, shiftKey: true, deltaY: -100, bubbles: true, cancelable: true })));
+    expect(rig.settings.has(DIAMETER_KEY)).toBe(false);
+    act(() => void frame.dispatchEvent(new WheelEvent("wheel", { clientX: 500, clientY: 350, altKey: true, deltaY: -100, bubbles: true, cancelable: true })));
+    expect(rig.settings.get(MAGNIFICATION_KEY)).toBe(4);
+    frame.remove();
   });
 
   it("leaves the wheel alone away from the photo, and over a panel above it", () => {
@@ -286,6 +344,54 @@ describe("a parked Develop loupe", () => {
       grip.dispatchEvent(new PointerEvent("pointerup", { pointerId: 1, clientX: 540, clientY: 250, bubbles: true }));
     });
     expect(loupeStore().getState().parked.develop).toEqual({ x: 440, y: 320 });
+  });
+
+  it("is dragged in layout pixels under an interface scale", () => {
+    show({ ...AREA, width: 1600, height: 1200 }, 800);
+    move(900, 650);
+    park();
+    const grip = document.querySelector<SVGCircleElement>("[data-loupe-grip]")!;
+    const svg = grip.ownerSVGElement!;
+    const width = Number(svg.getAttribute("width"));
+    layOut(svg, { left: 0, top: 0, width: width * 2, height: width * 2 }, width);
+    const before = loupeStore().getState().parked.develop!;
+    act(() => {
+      grip.dispatchEvent(new PointerEvent("pointerdown", { pointerId: 1, button: 0, clientX: 500, clientY: 230, bubbles: true }));
+      grip.dispatchEvent(new PointerEvent("pointermove", { pointerId: 1, clientX: 540, clientY: 250, bubbles: true }));
+      grip.dispatchEvent(new PointerEvent("pointerup", { pointerId: 1, clientX: 540, clientY: 250, bubbles: true }));
+    });
+    expect(loupeStore().getState().parked.develop).toEqual({ x: before.x + 20, y: before.y + 10 });
+  });
+
+  it("shows the grabbing pan cursor on its ring while held", () => {
+    show();
+    move(500, 350);
+    park();
+    const grip = () => document.querySelector<SVGCircleElement>("[data-loupe-grip]")!;
+    expect(grip().style.cursor).toBe("var(--cursor-pan)");
+    act(() => {
+      grip().dispatchEvent(new PointerEvent("pointerdown", { pointerId: 1, button: 0, clientX: 500, clientY: 230, bubbles: true }));
+    });
+    expect(grip().style.cursor).toBe("var(--cursor-panning)");
+    act(() => {
+      grip().dispatchEvent(new PointerEvent("pointerup", { pointerId: 1, clientX: 500, clientY: 230, bubbles: true }));
+    });
+    expect(grip().style.cursor).toBe("var(--cursor-pan)");
+  });
+
+  it("lets go of its ring when freed mid-drag, so parked again it shows the open hand", () => {
+    show();
+    move(500, 350);
+    park();
+    const grip = () => document.querySelector<SVGCircleElement>("[data-loupe-grip]")!;
+    act(() => {
+      grip().dispatchEvent(new PointerEvent("pointerdown", { pointerId: 1, button: 0, clientX: 500, clientY: 230, bubbles: true }));
+    });
+    expect(grip().style.cursor).toBe("var(--cursor-panning)");
+    park();
+    act(() => flushFrames());
+    park();
+    expect(grip().style.cursor).toBe("var(--cursor-pan)");
   });
 
   it("takes the wheel only inside its ring", () => {

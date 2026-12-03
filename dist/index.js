@@ -161,23 +161,24 @@ function le() {
 function U(e) {
 	return R.add(e), e(L), () => void R.delete(e);
 }
-function W(e) {
-	let t = _(), n = (n) => {
-		let r = s(n);
-		if (!r || !e({
-			x: n.clientX,
-			y: n.clientY
+function W(e, t = "first") {
+	let n = _(), r = t === "first", i = (t) => {
+		if (!r && t.defaultPrevented) return;
+		let i = s(t);
+		if (!i || !e({
+			x: t.clientX,
+			y: t.clientY
 		})) return;
-		n.preventDefault(), n.stopPropagation();
-		let i = t(n, n.timeStamp);
-		if (i === 0) return;
-		let a = j().getState();
-		r === "magnification" ? a.stepMagnification(i) : a.stepDiameter(i);
+		t.preventDefault(), t.stopPropagation();
+		let a = n(t, t.timeStamp);
+		if (a === 0) return;
+		let o = j().getState();
+		i === "magnification" ? o.stepMagnification(a) : o.stepDiameter(a);
 	};
-	return window.addEventListener("wheel", n, {
-		capture: !0,
+	return window.addEventListener("wheel", i, {
+		capture: r,
 		passive: !1
-	}), () => window.removeEventListener("wheel", n, !0);
+	}), () => window.removeEventListener("wheel", i, r);
 }
 //#endregion
 //#region src/Lens.tsx
@@ -196,26 +197,26 @@ function K(e, t, n) {
 }
 var q = "rgba(0, 0, 0, 0.55)", J = "rgba(255, 255, 255, 0.9)";
 function Y(e) {
-	let { diameter: t, magnification: n, parked: r, onDrag: i } = e, { tokens: o } = y.ui, s = t / 2, c = v.useRef(null), l = (e) => {
-		if (e.button !== 0) return;
-		e.preventDefault(), e.stopPropagation();
-		let n = e.currentTarget;
-		n.setPointerCapture?.(e.pointerId);
-		let r = n.ownerSVGElement?.getBoundingClientRect(), i = r && r.width > 0 ? t / r.width : 1;
-		c.current = {
+	let { diameter: t, magnification: n, parked: r, onDrag: i } = e, { tokens: o } = y.ui, s = t / 2, c = v.useRef(null), [l, u] = v.useState(!1);
+	v.useEffect(() => {
+		r || (c.current = null, u(!1));
+	}, [r]);
+	let d = (e) => {
+		e.button === 0 && (e.preventDefault(), e.stopPropagation(), e.currentTarget.setPointerCapture?.(e.pointerId), c.current = {
 			id: e.pointerId,
 			x: e.clientX,
-			y: e.clientY,
-			ratio: i
-		};
-	}, u = (e) => {
+			y: e.clientY
+		}, u(!0));
+	}, f = (e) => {
 		let t = c.current;
-		t && t.id === e.pointerId && (i({
-			x: (e.clientX - t.x) * t.ratio,
-			y: (e.clientY - t.y) * t.ratio
-		}), t.x = e.clientX, t.y = e.clientY);
-	}, d = (e) => {
-		c.current?.id === e.pointerId && (c.current = null, e.currentTarget.releasePointerCapture?.(e.pointerId));
+		if (!t || t.id !== e.pointerId) return;
+		let n = e.currentTarget.ownerSVGElement ?? e.currentTarget, r = y.develop.framePoint(n, t.x, t.y), a = y.develop.framePoint(n, e.clientX, e.clientY);
+		i({
+			x: a.x - r.x,
+			y: a.y - r.y
+		}), t.x = e.clientX, t.y = e.clientY;
+	}, p = (e) => {
+		c.current?.id === e.pointerId && (c.current = null, u(!1), e.currentTarget.releasePointerCapture?.(e.pointerId));
 	};
 	return /* @__PURE__ */ v.createElement("div", {
 		ref: e.lensRef,
@@ -274,25 +275,28 @@ function Y(e) {
 		strokeWidth: 12,
 		style: {
 			pointerEvents: "stroke",
-			cursor: y.cursors.resolve("pan")
+			cursor: y.cursors.resolve(l ? "panning" : "pan")
 		},
-		onPointerDown: l,
-		onPointerMove: u,
-		onPointerUp: d,
-		onPointerCancel: d
-	}, /* @__PURE__ */ v.createElement("title", null, "Drag to move the loupe"))), /* @__PURE__ */ v.createElement("span", { style: {
-		position: "absolute",
-		left: "50%",
-		bottom: 8,
-		transform: "translateX(-50%)",
-		padding: "1px 5px",
-		borderRadius: 3,
-		fontSize: 10,
-		lineHeight: "14px",
-		background: q,
-		color: J,
-		whiteSpace: "nowrap"
-	} }, a(n)));
+		onPointerDown: d,
+		onPointerMove: f,
+		onPointerUp: p,
+		onPointerCancel: p
+	}, /* @__PURE__ */ v.createElement("title", null, "Drag to move the loupe"))), /* @__PURE__ */ v.createElement("span", {
+		"data-loupe-badge": "",
+		style: {
+			position: "absolute",
+			left: "50%",
+			bottom: 8,
+			transform: "translateX(-50%)",
+			padding: "1px 5px",
+			borderRadius: 3,
+			fontSize: o.textXs,
+			lineHeight: 1.4,
+			background: q,
+			color: J,
+			whiteSpace: "nowrap"
+		}
+	}, a(n)));
 }
 //#endregion
 //#region src/DevelopLoupe.tsx
@@ -357,7 +361,10 @@ function de() {
 function fe(e, t) {
 	let n = null, r = null, i = null, a = 0, o = -1, s = -1, l = "", u = !1, d = 0, f = () => {
 		let t = e();
-		return t.parkedAt ? t.parkedAt : r && t.rect && p(r, t.rect) ? r : null;
+		if (t.parkedAt) return t.parkedAt;
+		if (!r || !n || !t.rect) return null;
+		let i = y.develop.framePoint(n.root, r.x, r.y);
+		return p(i, t.rect) ? i : null;
 	}, h = (t) => {
 		let n = e().imageRect;
 		return n && n.w > 0 && n.h > 0 ? {
@@ -420,7 +427,7 @@ function fe(e, t) {
 		!d && n && (d = requestAnimationFrame(g));
 	}
 	function b(e) {
-		n && (r = e && y.develop.framePoint(n.root, e.x, e.y), v());
+		r = e, v();
 	}
 	function x(t) {
 		if (!n) return !1;
@@ -438,9 +445,9 @@ function fe(e, t) {
 			};
 			let o = [
 				U(b),
-				W(x),
+				W(x, "after-canvas"),
 				y.stores.useDevelopStore.subscribe((e, t) => {
-					e.photoId !== t.photoId && (i?.bitmap.close(), i = null), (e.photoId !== t.photoId || e.params !== t.params || e.paramBag !== t.paramBag || e.previewParams !== t.previewParams || e.previewParamBag !== t.previewParamBag || e.histogram !== t.histogram || e.sourceSize !== t.sourceSize) && (a++, v());
+					e.photoId !== t.photoId && (i?.bitmap.close(), i = null), (e.photoId !== t.photoId || e.params !== t.params || e.paramBag !== t.paramBag || e.previewParams !== t.previewParams || e.previewParamBag !== t.previewParamBag || e.histogram !== t.histogram || e.sourceSize !== t.sourceSize || e.showClipping !== t.showClipping || e.proof !== t.proof) && (a++, v());
 				})
 			];
 			return v(), () => {
@@ -596,34 +603,21 @@ function Z() {
 	].join("\n");
 }
 function ge() {
-	let e = j()((e) => e.on), t = j()((e) => e.toggle), [n, r] = v.useState(!1), { tokens: i } = y.ui, a = Z();
-	return /* @__PURE__ */ v.createElement("button", {
-		type: "button",
+	let e = j()((e) => e.on), t = j()((e) => e.toggle), { StatusButton: n } = y.ui;
+	return /* @__PURE__ */ v.createElement(n, {
 		onClick: t,
-		onMouseEnter: () => r(!0),
-		onMouseLeave: () => r(!1),
-		title: a,
+		title: Z(),
 		"aria-label": "Toggle magnifier loupe",
-		"aria-pressed": e,
-		style: {
-			fontSize: 10,
-			color: e || n ? i.textPrimary : i.textMuted
-		}
+		pressed: e
 	}, "Loupe");
 }
 function _e() {
-	let e = j()((e) => e.on), t = j()((e) => e.toggle), { tokens: n } = y.ui, r = Z();
-	return /* @__PURE__ */ v.createElement("button", {
-		type: "button",
+	let e = j()((e) => e.on), t = j()((e) => e.toggle), { ToolbarButton: n } = y.ui;
+	return /* @__PURE__ */ v.createElement(n, {
 		onClick: t,
-		title: r,
+		title: Z(),
 		"aria-label": "Toggle magnifier loupe",
-		"aria-pressed": e,
-		className: "sl-library-toolbar-action",
-		style: e ? {
-			background: n.surface4,
-			color: n.textPrimary
-		} : void 0
+		active: e
 	}, "Loupe");
 }
 //#endregion

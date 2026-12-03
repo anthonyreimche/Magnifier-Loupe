@@ -81,7 +81,15 @@ export function Lens(props: LensProps) {
   const { diameter, magnification, parked, onDrag } = props;
   const { tokens } = api.ui;
   const radius = diameter / 2;
-  const drag = React.useRef<{ id: number; x: number; y: number; ratio: number } | null>(null);
+  const drag = React.useRef<{ id: number; x: number; y: number } | null>(null);
+  const [held, setHeld] = React.useState(false);
+
+  // Freed mid-drag, the ring goes before its pointerup can reach it.
+  React.useEffect(() => {
+    if (parked) return;
+    drag.current = null;
+    setHeld(false);
+  }, [parked]);
 
   const onPointerDown = (e: React.PointerEvent<SVGCircleElement>) => {
     if (e.button !== 0) return;
@@ -89,20 +97,25 @@ export function Lens(props: LensProps) {
     e.stopPropagation();
     const ring = e.currentTarget;
     ring.setPointerCapture?.(e.pointerId);
-    const box = ring.ownerSVGElement?.getBoundingClientRect();
-    const ratio = box && box.width > 0 ? diameter / box.width : 1;
-    drag.current = { id: e.pointerId, x: e.clientX, y: e.clientY, ratio };
+    drag.current = { id: e.pointerId, x: e.clientX, y: e.clientY };
+    setHeld(true);
   };
   const onPointerMove = (e: React.PointerEvent<SVGCircleElement>) => {
-    const held = drag.current;
-    if (!held || held.id !== e.pointerId) return;
-    onDrag({ x: (e.clientX - held.x) * held.ratio, y: (e.clientY - held.y) * held.ratio });
-    held.x = e.clientX;
-    held.y = e.clientY;
+    const from = drag.current;
+    if (!from || from.id !== e.pointerId) return;
+    // The svg moves with the loupe, so both points are read against it here,
+    // before the move, for their difference to hold.
+    const svg = e.currentTarget.ownerSVGElement ?? e.currentTarget;
+    const a = api.develop.framePoint(svg, from.x, from.y);
+    const b = api.develop.framePoint(svg, e.clientX, e.clientY);
+    onDrag({ x: b.x - a.x, y: b.y - a.y });
+    from.x = e.clientX;
+    from.y = e.clientY;
   };
   const release = (e: React.PointerEvent<SVGCircleElement>) => {
     if (drag.current?.id !== e.pointerId) return;
     drag.current = null;
+    setHeld(false);
     e.currentTarget.releasePointerCapture?.(e.pointerId);
   };
 
@@ -142,7 +155,7 @@ export function Lens(props: LensProps) {
             fill="none"
             stroke="transparent"
             strokeWidth={GRIP * 2}
-            style={{ pointerEvents: "stroke", cursor: api.cursors.resolve("pan") }}
+            style={{ pointerEvents: "stroke", cursor: api.cursors.resolve(held ? "panning" : "pan") }}
             onPointerDown={onPointerDown}
             onPointerMove={onPointerMove}
             onPointerUp={release}
@@ -153,6 +166,7 @@ export function Lens(props: LensProps) {
         )}
       </svg>
       <span
+        data-loupe-badge=""
         style={{
           position: "absolute",
           left: "50%",
@@ -160,8 +174,8 @@ export function Lens(props: LensProps) {
           transform: "translateX(-50%)",
           padding: "1px 5px",
           borderRadius: 3,
-          fontSize: 10,
-          lineHeight: "14px",
+          fontSize: tokens.textXs,
+          lineHeight: 1.4,
           background: RING_DARK,
           color: RING_LIGHT,
           whiteSpace: "nowrap",

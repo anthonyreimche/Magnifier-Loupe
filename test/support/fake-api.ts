@@ -30,6 +30,8 @@ interface DevelopSlice {
   previewParamBag: Record<string, unknown> | null;
   histogram: object | null;
   sourceSize: object;
+  showClipping: number;
+  proof: boolean;
 }
 interface UiSlice {
   activeModule: string;
@@ -45,7 +47,7 @@ type FakeMembers = Pick<SafelightAPI, "version" | "extensionId" | "react" | "reg
   settings: SafelightAPI["settings"];
   keybindings: Pick<SafelightAPI["keybindings"], "getBinding">;
   cursors: Pick<SafelightAPI["cursors"], "resolve">;
-  ui: Pick<SafelightAPI["ui"], "tokens">;
+  ui: Pick<SafelightAPI["ui"], "tokens" | "StatusButton" | "ToolbarButton">;
   reactDom: SafelightAPI["reactDom"];
   navigation: Pick<SafelightAPI["navigation"], "current" | "useCurrent">;
   develop: Pick<SafelightAPI["develop"], "useDevelopOverlay" | "captureRegion" | "framePoint">;
@@ -80,6 +82,7 @@ const TOKENS = {
   textMuted: "var(--color-text-muted)",
   surface0: "var(--color-surface-0)",
   surface4: "var(--color-surface-4)",
+  textXs: "var(--sl-text-xs)",
 } as Partial<UITokens> as UITokens;
 
 export function fakeApi(): Rig {
@@ -97,6 +100,8 @@ export function fakeApi(): Rig {
     previewParamBag: null,
     histogram: null,
     sourceSize: {},
+    showClipping: 0,
+    proof: false,
   }));
   const ui = create<UiSlice>()(() => ({ activeModule: "develop" }));
   const catalog = create<CatalogSlice>()(() => ({ photos: [] }));
@@ -131,14 +136,33 @@ export function fakeApi(): Rig {
       },
     },
     keybindings: { getBinding: (id) => keys.find((k) => k.id === id)?.defaultCombo ?? "" },
-    cursors: { resolve: (token) => token },
-    ui: { tokens: TOKENS },
+    cursors: { resolve: (token) => `var(--cursor-${token})` },
+    ui: {
+      tokens: TOKENS,
+      StatusButton: ({ pressed, expanded, type = "button", ...rest }) =>
+        React.createElement("button", {
+          type,
+          "aria-pressed": pressed,
+          "aria-expanded": expanded,
+          "data-kit": "StatusButton",
+          ...rest,
+        }),
+      ToolbarButton: ({ active, type = "button", ...rest }) =>
+        React.createElement("button", {
+          type,
+          "aria-pressed": active,
+          "data-kit": "ToolbarButton",
+          "data-active": String(active ?? false),
+          ...rest,
+        }),
+    },
     reactDom: { createPortal },
     navigation: { current: () => ui.getState().activeModule, useCurrent: () => ui((s) => s.activeModule) },
     develop: {
       framePoint: (el, clientX, clientY) => {
         const box = el.getBoundingClientRect();
-        const ratio = box.width > 0 && el instanceof HTMLElement ? el.offsetWidth / box.width : 1;
+        const layoutWidth = "offsetWidth" in el && typeof el.offsetWidth === "number" ? el.offsetWidth : box.width;
+        const ratio = box.width > 0 ? layoutWidth / box.width : 1;
         return { x: (clientX - box.left) * ratio, y: (clientY - box.top) * ratio };
       },
       useDevelopOverlay: () => overlay(),

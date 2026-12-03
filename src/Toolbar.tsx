@@ -1,6 +1,6 @@
-// The Loupe toggles: in the Develop status bar, styled as the view toggles
-// beside it (Assess, Proof), and in the Library toolbar, styled as its own
-// buttons. Each names the shortcuts in its tooltip.
+// The Loupe toggles: the kit's status-bar button in Develop, beside Assess and
+// Proof, and its toolbar button in Library. Each names the shortcuts in its
+// tooltip.
 
 import { LESS_ACTION, MORE_ACTION, PARK_ACTION, TOGGLE_ACTION } from "./ids";
 import { React, api } from "./rt";
@@ -21,46 +21,24 @@ function tooltip(): string {
   return lines.join("\n");
 }
 
-/** A text button in the status bar's look: muted, primary when on or hovered. */
 export function DevelopLoupeButton() {
   const on = loupeStore()((s) => s.on);
   const toggle = loupeStore()((s) => s.toggle);
-  const [hover, setHover] = React.useState(false);
-  const { tokens } = api.ui;
-  const title = tooltip();
+  const { StatusButton } = api.ui;
   return (
-    <button
-      type="button"
-      onClick={toggle}
-      onMouseEnter={() => setHover(true)}
-      onMouseLeave={() => setHover(false)}
-      title={title}
-      aria-label="Toggle magnifier loupe"
-      aria-pressed={on}
-      style={{ fontSize: 10, color: on || hover ? tokens.textPrimary : tokens.textMuted }}
-    >
+    <StatusButton onClick={toggle} title={tooltip()} aria-label="Toggle magnifier loupe" pressed={on}>
       Loupe
-    </button>
+    </StatusButton>
   );
 }
 
-/** A button in the Library toolbar's own look (its action buttons), lit while on. */
 export function LibraryLoupeButton() {
   const on = loupeStore()((s) => s.on);
   const toggle = loupeStore()((s) => s.toggle);
-  const { tokens } = api.ui;
-  const title = tooltip();
+  const { ToolbarButton } = api.ui;
   return (
-    <button
-      type="button"
-      onClick={toggle}
-      title={title}
-      aria-label="Toggle magnifier loupe"
-      aria-pressed={on}
-      className="sl-library-toolbar-action"
-      style={on ? { background: tokens.surface4, color: tokens.textPrimary } : undefined}
-    >
+    <ToolbarButton onClick={toggle} title={tooltip()} aria-label="Toggle magnifier loupe" active={on}>
       Loupe
-    </button>
+    </ToolbarButton>
   );
 }

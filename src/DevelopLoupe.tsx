@@ -86,7 +86,9 @@ function DevelopLens() {
 /** The Develop loupe's pointer, patches and painting, outside React. */
 function developLoupe(read: () => View, showSpace: (space: PredefinedColorSpace) => void) {
   let elements: { root: HTMLDivElement; lens: HTMLDivElement; canvas: React.RefObject<HTMLCanvasElement | null> } | null = null;
-  let pointer: Point | null = null;
+  // In client coordinates, mapped into the root at each paint: the root moves
+  // under a resting pointer as Develop lays out on opening a photo.
+  let client: Point | null = null;
   let held: RegionCapture | null = null;
   // Bumped by each edit and each change of the region the frame covers: a
   // patch drawn before is stale.
@@ -103,7 +105,9 @@ function developLoupe(read: () => View, showSpace: (space: PredefinedColorSpace)
   const centre = (): Point | null => {
     const v = read();
     if (v.parkedAt) return v.parkedAt;
-    return pointer && v.rect && inside(pointer, v.rect) ? pointer : null;
+    if (!client || !elements || !v.rect) return null;
+    const at = api.develop.framePoint(elements.root, client.x, client.y);
+    return inside(at, v.rect) ? at : null;
   };
 
   // A layout point as 0 to 1 across the frame.
@@ -184,9 +188,8 @@ function developLoupe(read: () => View, showSpace: (space: PredefinedColorSpace)
     if (!frame && elements) frame = requestAnimationFrame(paint);
   }
 
-  function moved(client: Point | null): void {
-    if (!elements) return;
-    pointer = client && api.develop.framePoint(elements.root, client.x, client.y);
+  function moved(at: Point | null): void {
+    client = at;
     schedule();
   }
 
@@ -205,9 +208,12 @@ function developLoupe(read: () => View, showSpace: (space: PredefinedColorSpace)
       elements = { root, lens, canvas };
       const stops = [
         watchPointer(moved),
-        watchWheel(takesWheel),
-        // Each edit, a photo opening and every frame the view draws (the
-        // histogram follows each) can change the pixels under the loupe.
+        // After the canvas's own listeners, so Shift+wheel stays the held
+        // brush's size, as it is without the loupe.
+        watchWheel(takesWheel, "after-canvas"),
+        // Each edit, a photo opening, every frame the view draws (the histogram
+        // follows each) and the view's overlays can change the pixels under
+        // the loupe.
         api.stores.useDevelopStore.subscribe((s, prev) => {
           if (s.photoId !== prev.photoId) {
             held?.bitmap.close();
@@ -220,7 +226,9 @@ function developLoupe(read: () => View, showSpace: (space: PredefinedColorSpace)
             s.previewParams !== prev.previewParams ||
             s.previewParamBag !== prev.previewParamBag ||
             s.histogram !== prev.histogram ||
-            s.sourceSize !== prev.sourceSize
+            s.sourceSize !== prev.sourceSize ||
+            s.showClipping !== prev.showClipping ||
+            s.proof !== prev.proof
           ) {
             epoch++;
             schedule();

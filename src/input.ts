@@ -1,7 +1,8 @@
 // The pointer and wheel as the loupe reads them: from the window, in the
 // capture phase and passively for the pointer, so nothing under the loupe
 // loses an event to it. Only the loupe's own wheel gestures (Alt and Shift)
-// are taken, and only while the loupe is shown where the wheel rolls.
+// are taken, only while the loupe is shown where the wheel rolls, and over
+// Develop only once the canvas has passed them up.
 
 import { wheelGesture, wheelStepper, type Point } from "./model";
 import { api } from "./rt";
@@ -66,10 +67,15 @@ export function watchPointer(move: (client: Point | null) => void): () => void {
 }
 
 /** Takes Alt+wheel (magnification) and Shift+wheel (size) while `takes` says
- *  the wheel is over the loupe; every other roll passes on untouched. */
-export function watchWheel(takes: (client: Point) => boolean): () => void {
+ *  the wheel is over the loupe; every other roll passes on untouched. "first"
+ *  hears a roll before anything under the pointer; "after-canvas" only once it
+ *  has bubbled up untaken, so a gesture the canvas has (core's Shift+wheel
+ *  brush size while a brush is held) stays the canvas's. */
+export function watchWheel(takes: (client: Point) => boolean, order: "first" | "after-canvas" = "first"): () => void {
   const step = wheelStepper();
+  const capture = order === "first";
   const onWheel = (e: WheelEvent) => {
+    if (!capture && e.defaultPrevented) return;
     const gesture = wheelGesture(e);
     if (!gesture || !takes({ x: e.clientX, y: e.clientY })) return;
     e.preventDefault();
@@ -80,6 +86,6 @@ export function watchWheel(takes: (client: Point) => boolean): () => void {
     if (gesture === "magnification") state.stepMagnification(direction);
     else state.stepDiameter(direction);
   };
-  window.addEventListener("wheel", onWheel, { capture: true, passive: false });
-  return () => window.removeEventListener("wheel", onWheel, true);
+  window.addEventListener("wheel", onWheel, { capture, passive: false });
+  return () => window.removeEventListener("wheel", onWheel, capture);
 }
