@@ -262,6 +262,25 @@ describe("the Develop loupe", () => {
     expect(badge.style.fontSize).toBe("var(--sl-text-xs)");
   });
 
+  it("draws its ring with core's ring around its middle, only a mark while it follows the pointer", () => {
+    show();
+    move(500, 350);
+    const ring = lens().querySelector('[data-handle="ring"]')!;
+    const width = Number(lens().querySelector("svg")!.getAttribute("width"));
+    const [mark] = ring.querySelectorAll("circle");
+    expect([mark.getAttribute("cx"), mark.getAttribute("cy"), mark.getAttribute("r")]).toEqual([`${width / 2}`, `${width / 2}`, `${width / 2}`]);
+    expect(ring.querySelectorAll("circle")).toHaveLength(1);
+  });
+
+  it("labels its magnification in the handles' colours, the theme's text on its base surface, with none of its own", () => {
+    show();
+    move(500, 350);
+    const badge = lens().querySelector<HTMLElement>("[data-loupe-badge]")!;
+    expect(badge.style.background).toBe("var(--color-surface-0)");
+    expect(badge.style.color).toBe("var(--color-text-primary)");
+    expect(lens().innerHTML).not.toMatch(/#[0-9a-f]{3,8}\b|rgba?\(|hsla?\(/i);
+  });
+
   it("takes no pointer events: clicks, pans and zooms reach the canvas", () => {
     const root = show();
     move(500, 350);
@@ -337,7 +356,7 @@ describe("a parked Develop loupe", () => {
     move(500, 350);
     park();
     const grip = document.querySelector<SVGCircleElement>("[data-loupe-grip]")!;
-    expect(grip.style.pointerEvents).toBe("stroke");
+    expect(grip.getAttribute("pointer-events")).toBe("stroke");
     act(() => {
       grip.dispatchEvent(new PointerEvent("pointerdown", { pointerId: 1, button: 0, clientX: 500, clientY: 230, bubbles: true }));
       grip.dispatchEvent(new PointerEvent("pointermove", { pointerId: 1, clientX: 540, clientY: 250, bubbles: true }));
@@ -361,6 +380,20 @@ describe("a parked Develop loupe", () => {
       grip.dispatchEvent(new PointerEvent("pointerup", { pointerId: 1, clientX: 540, clientY: 250, bubbles: true }));
     });
     expect(loupeStore().getState().parked.develop).toEqual({ x: before.x + 20, y: before.y + 10 });
+  });
+
+  it("takes hold by core's ring, with its tooltip, lit while held", () => {
+    show();
+    move(500, 350);
+    park();
+    const grip = () => document.querySelector<SVGCircleElement>("[data-loupe-grip]")!;
+    expect(grip().closest('[data-handle="ring"]')).not.toBeNull();
+    expect(grip().querySelector("title")?.textContent).toBe("Drag to move the loupe");
+    expect(grip().closest('[data-handle="ring"]')!.getAttribute("data-hot")).toBe("false");
+    act(() => {
+      grip().dispatchEvent(new PointerEvent("pointerdown", { pointerId: 1, button: 0, clientX: 500, clientY: 230, bubbles: true }));
+    });
+    expect(grip().closest('[data-handle="ring"]')!.getAttribute("data-hot")).toBe("true");
   });
 
   it("shows the grabbing pan cursor on its ring while held", () => {

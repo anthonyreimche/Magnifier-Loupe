@@ -13,6 +13,7 @@ import { create, type StoreApi, type UseBoundStore } from "zustand";
 import type {
   CatalogPhoto,
   DevelopOverlayState,
+  HandleRingProps,
   KeyActionContribution,
   RegionCapture,
   RegionRequest,
@@ -50,7 +51,7 @@ type FakeMembers = Pick<SafelightAPI, "version" | "extensionId" | "react" | "reg
   ui: Pick<SafelightAPI["ui"], "tokens" | "StatusButton" | "ToolbarButton">;
   reactDom: SafelightAPI["reactDom"];
   navigation: Pick<SafelightAPI["navigation"], "current" | "useCurrent">;
-  develop: Pick<SafelightAPI["develop"], "useDevelopOverlay" | "captureRegion" | "framePoint">;
+  develop: Pick<SafelightAPI["develop"], "useDevelopOverlay" | "captureRegion" | "framePoint" | "HandleRing">;
   stores: {
     useDevelopStore: Store<DevelopSlice>;
     useCatalogStore: Store<CatalogSlice>;
@@ -75,6 +76,27 @@ export interface Rig {
   overlay: Store<DevelopOverlayState>;
   /** Every captureRegion call, in order. */
   asked: Asked[];
+}
+
+const resolveCursor = (token: string) => `var(--cursor-${token})`;
+
+/** Core's ring: a mark, and with onPointerDown a grab along it that takes the
+ *  rest of the props, under its cursor (core's default "crop-resize-ew"). */
+function HandleRing({ at, radius, dashed, hot, selected, cursor, title, label: _label, ...rest }: HandleRingProps) {
+  const e = React.createElement;
+  const ring = { cx: at.x, cy: at.y, r: radius };
+  return e(
+    "g",
+    { "data-handle": "ring", "data-hot": String(hot === true), "data-selected": String(selected === true), "data-dashed": String(dashed === true) },
+    e("circle", { ...ring, fill: "none", "pointer-events": "none" }),
+    rest.onPointerDown
+      ? e(
+          "circle",
+          { ...ring, fill: "none", "pointer-events": "stroke", style: { cursor: resolveCursor(cursor ?? "crop-resize-ew"), touchAction: "none" }, ...rest },
+          title ? e("title", null, title) : null,
+        )
+      : null,
+  );
 }
 
 const TOKENS = {
@@ -136,7 +158,7 @@ export function fakeApi(): Rig {
       },
     },
     keybindings: { getBinding: (id) => keys.find((k) => k.id === id)?.defaultCombo ?? "" },
-    cursors: { resolve: (token) => `var(--cursor-${token})` },
+    cursors: { resolve: resolveCursor },
     ui: {
       tokens: TOKENS,
       StatusButton: ({ pressed, expanded, type = "button", ...rest }) =>
@@ -159,6 +181,7 @@ export function fakeApi(): Rig {
     reactDom: { createPortal },
     navigation: { current: () => ui.getState().activeModule, useCurrent: () => ui((s) => s.activeModule) },
     develop: {
+      HandleRing,
       framePoint: (el, clientX, clientY) => {
         const box = el.getBoundingClientRect();
         const layoutWidth = "offsetWidth" in el && typeof el.offsetWidth === "number" ? el.offsetWidth : box.width;

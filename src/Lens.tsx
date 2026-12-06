@@ -1,4 +1,4 @@
-// The loupe itself: a round canvas with a thin ring and its magnification.
+// The loupe itself: a round canvas in core's ring, with its magnification.
 // Its parent places it and paints it each frame, straight into the DOM, so a
 // pointer move never waits on a React render. It takes no pointer events,
 // except on the ring of a parked loupe, which drags it.
@@ -71,15 +71,10 @@ interface LensProps {
   onDrag(by: Point): void;
 }
 
-// Light over dark, so the ring reads on any photo.
-const RING_DARK = "rgba(0, 0, 0, 0.55)";
-const RING_LIGHT = "rgba(255, 255, 255, 0.9)";
-// How far either side of the ring a parked loupe can be taken hold of.
-const GRIP = 6;
-
 export function Lens(props: LensProps) {
   const { diameter, magnification, parked, onDrag } = props;
   const { tokens } = api.ui;
+  const { HandleRing } = api.develop;
   const radius = diameter / 2;
   const drag = React.useRef<{ id: number; x: number; y: number } | null>(null);
   const [held, setHeld] = React.useState(false);
@@ -91,7 +86,7 @@ export function Lens(props: LensProps) {
     setHeld(false);
   }, [parked]);
 
-  const onPointerDown = (e: React.PointerEvent<SVGCircleElement>) => {
+  const onPointerDown = (e: React.PointerEvent<SVGElement>) => {
     if (e.button !== 0) return;
     e.preventDefault();
     e.stopPropagation();
@@ -100,7 +95,7 @@ export function Lens(props: LensProps) {
     drag.current = { id: e.pointerId, x: e.clientX, y: e.clientY };
     setHeld(true);
   };
-  const onPointerMove = (e: React.PointerEvent<SVGCircleElement>) => {
+  const onPointerMove = (e: React.PointerEvent<SVGElement>) => {
     const from = drag.current;
     if (!from || from.id !== e.pointerId) return;
     // The svg moves with the loupe, so both points are read against it here,
@@ -112,7 +107,7 @@ export function Lens(props: LensProps) {
     from.x = e.clientX;
     from.y = e.clientY;
   };
-  const release = (e: React.PointerEvent<SVGCircleElement>) => {
+  const release = (e: React.PointerEvent<SVGElement>) => {
     if (drag.current?.id !== e.pointerId) return;
     drag.current = null;
     setHeld(false);
@@ -144,26 +139,17 @@ export function Lens(props: LensProps) {
         height={diameter}
         style={{ position: "absolute", left: 0, top: 0, overflow: "visible", pointerEvents: "none" }}
       >
-        <circle cx={radius} cy={radius} r={radius} fill="none" stroke={RING_DARK} strokeWidth={3} />
-        <circle cx={radius} cy={radius} r={radius} fill="none" stroke={RING_LIGHT} strokeWidth={1} />
-        {parked && (
-          <circle
-            data-loupe-grip=""
-            cx={radius}
-            cy={radius}
-            r={radius}
-            fill="none"
-            stroke="transparent"
-            strokeWidth={GRIP * 2}
-            style={{ pointerEvents: "stroke", cursor: api.cursors.resolve(held ? "panning" : "pan") }}
-            onPointerDown={onPointerDown}
-            onPointerMove={onPointerMove}
-            onPointerUp={release}
-            onPointerCancel={release}
-          >
-            <title>Drag to move the loupe</title>
-          </circle>
-        )}
+        <HandleRing
+          data-loupe-grip=""
+          at={{ x: radius, y: radius }}
+          radius={radius}
+          hot={held}
+          cursor={held ? "panning" : "pan"}
+          title="Drag to move the loupe"
+          {...(parked
+            ? { onPointerDown, onPointerMove, onPointerUp: release, onPointerCancel: release }
+            : {})}
+        />
       </svg>
       <span
         data-loupe-badge=""
@@ -176,8 +162,8 @@ export function Lens(props: LensProps) {
           borderRadius: 3,
           fontSize: tokens.textXs,
           lineHeight: 1.4,
-          background: RING_DARK,
-          color: RING_LIGHT,
+          background: tokens.surface0,
+          color: tokens.textPrimary,
           whiteSpace: "nowrap",
         }}
       >

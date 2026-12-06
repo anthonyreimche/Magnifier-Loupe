@@ -22,7 +22,7 @@ The pixels it enlarges are the ones Develop works with, which is at most the **D
 
 Both follow your screen's scaling and the interface scale in Preferences, and are drawn at your screen's own pixels. From 200 % up, pixels are drawn as squares, so you see the photo's own pixels rather than a blur of them.
 
-Needs Safelight 3.2.9 or later.
+Needs Safelight 3.2.10 or later.
 
 ## Licence
 
