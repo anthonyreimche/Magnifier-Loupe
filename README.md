@@ -24,6 +24,10 @@ Both follow your screen's scaling and the interface scale in Preferences, and ar
 
 Needs Safelight 3.2.10 or later.
 
+## Languages
+
+From 1.2.0, on Safelight 3.2.11 or newer, the Loupe buttons, their tooltips and the shortcuts' names follow Safelight's language: English, French, German, Simplified Chinese and Traditional Chinese. The translations are in `locales/`, keyed by the English text.
+
 ## Licence
 
 GPL-3.0-or-later. See `LICENSE`.

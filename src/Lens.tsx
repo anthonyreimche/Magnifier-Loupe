@@ -75,6 +75,7 @@ export function Lens(props: LensProps) {
   const { diameter, magnification, parked, onDrag } = props;
   const { tokens } = api.ui;
   const { HandleRing } = api.develop;
+  const t = api.i18n.useT();
   const radius = diameter / 2;
   const drag = React.useRef<{ id: number; x: number; y: number } | null>(null);
   const [held, setHeld] = React.useState(false);
@@ -145,7 +146,7 @@ export function Lens(props: LensProps) {
           radius={radius}
           hot={held}
           cursor={held ? "panning" : "pan"}
-          title="Drag to move the loupe"
+          title={t("Drag to move the loupe")}
           {...(parked
             ? { onPointerDown, onPointerMove, onPointerUp: release, onPointerCancel: release }
             : {})}

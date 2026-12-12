@@ -46,6 +46,7 @@ type Store<T> = UseBoundStore<StoreApi<T>>;
 /** The members of SafelightAPI this fake implements, typed against the real thing. */
 type FakeMembers = Pick<SafelightAPI, "version" | "extensionId" | "react" | "registerSlot" | "registerKeybinding"> & {
   settings: SafelightAPI["settings"];
+  i18n: SafelightAPI["i18n"];
   keybindings: Pick<SafelightAPI["keybindings"], "getBinding">;
   cursors: Pick<SafelightAPI["cursors"], "resolve">;
   ui: Pick<SafelightAPI["ui"], "tokens" | "StatusButton" | "ToolbarButton">;
@@ -76,7 +77,19 @@ export interface Rig {
   overlay: Store<DevelopOverlayState>;
   /** Every captureRegion call, in order. */
   asked: Asked[];
+  /** Every key the extension asked api.i18n for, in any language. */
+  i18nKeys: Set<string>;
 }
+
+/** The interface's language and the extension's messages in it; English when left out. */
+export interface FakeLanguage {
+  language?: string;
+  messages?: Record<string, string>;
+}
+
+/** Fills `{name}` placeholders the way core does; plural forms aren't needed here. */
+const fill = (text: string, values?: Readonly<Record<string, string | number>>): string =>
+  text.replace(/\{(\w+)\}/g, (token, name: string) => (values?.[name] === undefined ? token : String(values[name])));
 
 const resolveCursor = (token: string) => `var(--cursor-${token})`;
 
@@ -107,7 +120,12 @@ const TOKENS = {
   textXs: "var(--sl-text-xs)",
 } as Partial<UITokens> as UITokens;
 
-export function fakeApi(): Rig {
+export function fakeApi({ language = "en", messages = {} }: FakeLanguage = {}): Rig {
+  const i18nKeys = new Set<string>();
+  const t = (key: string, values?: Readonly<Record<string, string | number>>): string => {
+    i18nKeys.add(key);
+    return fill(messages[key] ?? key, values);
+  };
   const slots: SlotContribution[] = [];
   const keys: KeyActionContribution[] = [];
   const asked: Asked[] = [];
@@ -156,6 +174,13 @@ export function fakeApi(): Rig {
         settingListeners.add(cb);
         return () => void settingListeners.delete(cb);
       },
+    },
+    i18n: {
+      t,
+      useT: () => t,
+      language: () => language,
+      useLanguage: () => language,
+      onChange: () => () => {},
     },
     keybindings: { getBinding: (id) => keys.find((k) => k.id === id)?.defaultCombo ?? "" },
     cursors: { resolve: resolveCursor },
@@ -216,6 +241,7 @@ export function fakeApi(): Rig {
     catalog,
     overlay,
     asked,
+    i18nKeys,
   };
 }
 

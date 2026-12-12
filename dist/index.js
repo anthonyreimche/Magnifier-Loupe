@@ -196,26 +196,26 @@ function q(e, t, n) {
 	t ? (e.style.display = "block", e.style.transform = `translate(${t.x - n / 2}px, ${t.y - n / 2}px)`) : e.style.display = "none";
 }
 function J(e) {
-	let { diameter: t, magnification: n, parked: r, onDrag: i } = e, { tokens: o } = y.ui, { HandleRing: s } = y.develop, c = t / 2, l = v.useRef(null), [u, d] = v.useState(!1);
+	let { diameter: t, magnification: n, parked: r, onDrag: i } = e, { tokens: o } = y.ui, { HandleRing: s } = y.develop, c = y.i18n.useT(), l = t / 2, u = v.useRef(null), [d, f] = v.useState(!1);
 	v.useEffect(() => {
-		r || (l.current = null, d(!1));
+		r || (u.current = null, f(!1));
 	}, [r]);
-	let f = (e) => {
-		e.button === 0 && (e.preventDefault(), e.stopPropagation(), e.currentTarget.setPointerCapture?.(e.pointerId), l.current = {
+	let p = (e) => {
+		e.button === 0 && (e.preventDefault(), e.stopPropagation(), e.currentTarget.setPointerCapture?.(e.pointerId), u.current = {
 			id: e.pointerId,
 			x: e.clientX,
 			y: e.clientY
-		}, d(!0));
-	}, p = (e) => {
-		let t = l.current;
+		}, f(!0));
+	}, m = (e) => {
+		let t = u.current;
 		if (!t || t.id !== e.pointerId) return;
 		let n = e.currentTarget.ownerSVGElement ?? e.currentTarget, r = y.develop.framePoint(n, t.x, t.y), a = y.develop.framePoint(n, e.clientX, e.clientY);
 		i({
 			x: a.x - r.x,
 			y: a.y - r.y
 		}), t.x = e.clientX, t.y = e.clientY;
-	}, m = (e) => {
-		l.current?.id === e.pointerId && (l.current = null, d(!1), e.currentTarget.releasePointerCapture?.(e.pointerId));
+	}, h = (e) => {
+		u.current?.id === e.pointerId && (u.current = null, f(!1), e.currentTarget.releasePointerCapture?.(e.pointerId));
 	};
 	return /* @__PURE__ */ v.createElement("div", {
 		ref: e.lensRef,
@@ -253,18 +253,18 @@ function J(e) {
 	}, /* @__PURE__ */ v.createElement(s, {
 		"data-loupe-grip": "",
 		at: {
-			x: c,
-			y: c
+			x: l,
+			y: l
 		},
-		radius: c,
-		hot: u,
-		cursor: u ? "panning" : "pan",
-		title: "Drag to move the loupe",
+		radius: l,
+		hot: d,
+		cursor: d ? "panning" : "pan",
+		title: c("Drag to move the loupe"),
 		...r ? {
-			onPointerDown: f,
-			onPointerMove: p,
-			onPointerUp: m,
-			onPointerCancel: m
+			onPointerDown: p,
+			onPointerMove: m,
+			onPointerUp: h,
+			onPointerCancel: h
 		} : {}
 	})), /* @__PURE__ */ v.createElement("span", {
 		"data-loupe-badge": "",
@@ -578,32 +578,35 @@ function X(e) {
 }
 //#endregion
 //#region src/Toolbar.tsx
-function Z() {
-	let e = (e) => y.keybindings.getBinding(e), t = e(S), n = e(C), r = e(w), i = e(T);
+function Z(e) {
+	let t = (e) => y.keybindings.getBinding(e), n = t(S), r = t(C), i = t(w), a = t(T);
 	return [
-		`Magnifier loupe${t ? ` (${t})` : ""}: a closer look at the photo under the pointer`,
-		`Magnification: Alt+wheel${r && i ? `, ${r} and ${i}` : ""}`,
-		"Size: Shift+wheel",
-		`Park it where it is${n ? ` (${n})` : ""}, then drag its ring to move it`
+		n ? e("Magnifier loupe ({key}): a closer look at the photo under the pointer", { key: n }) : e("Magnifier loupe: a closer look at the photo under the pointer"),
+		i && a ? e("Magnification: Alt+wheel, {more} and {less}", {
+			more: i,
+			less: a
+		}) : e("Magnification: Alt+wheel"),
+		e("Size: Shift+wheel"),
+		r ? e("Park it where it is ({key}), then drag its ring to move it", { key: r }) : e("Park it where it is, then drag its ring to move it")
 	].join("\n");
 }
 function me() {
-	let e = j()((e) => e.on), t = j()((e) => e.toggle), { StatusButton: n } = y.ui;
-	return /* @__PURE__ */ v.createElement(n, {
+	let e = j()((e) => e.on), t = j()((e) => e.toggle), n = y.i18n.useT(), { StatusButton: r } = y.ui;
+	return /* @__PURE__ */ v.createElement(r, {
 		onClick: t,
-		title: Z(),
-		"aria-label": "Toggle magnifier loupe",
+		title: Z(n),
+		"aria-label": n("Toggle magnifier loupe"),
 		pressed: e
-	}, "Loupe");
+	}, n("Loupe"));
 }
 function he() {
-	let e = j()((e) => e.on), t = j()((e) => e.toggle), { ToolbarButton: n } = y.ui;
-	return /* @__PURE__ */ v.createElement(n, {
+	let e = j()((e) => e.on), t = j()((e) => e.toggle), n = y.i18n.useT(), { ToolbarButton: r } = y.ui;
+	return /* @__PURE__ */ v.createElement(r, {
 		onClick: t,
-		title: Z(),
-		"aria-label": "Toggle magnifier loupe",
+		title: Z(n),
+		"aria-label": n("Toggle magnifier loupe"),
 		active: e
-	}, "Loupe");
+	}, n("Loupe"));
 }
 //#endregion
 //#region src/index.tsx

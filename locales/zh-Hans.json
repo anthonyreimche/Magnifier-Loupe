@@ -1,0 +1,17 @@
+{
+  "Magnifier Loupe": "放大镜",
+  "Magnifier loupe": "放大镜",
+  "Park or free the loupe": "固定或释放放大镜",
+  "Loupe: more magnification": "放大镜：提高放大倍率",
+  "Loupe: less magnification": "放大镜：降低放大倍率",
+  "Loupe": "放大镜",
+  "Toggle magnifier loupe": "开启或关闭放大镜",
+  "Magnifier loupe ({key}): a closer look at the photo under the pointer": "放大镜（{key}）：近距离查看指针下的照片",
+  "Magnifier loupe: a closer look at the photo under the pointer": "放大镜：近距离查看指针下的照片",
+  "Magnification: Alt+wheel, {more} and {less}": "放大倍率：Alt+滚轮、{more} 和 {less}",
+  "Magnification: Alt+wheel": "放大倍率：Alt+滚轮",
+  "Size: Shift+wheel": "大小：Shift+滚轮",
+  "Park it where it is ({key}), then drag its ring to move it": "将其固定在当前位置（{key}），然后拖动其圆环来移动",
+  "Park it where it is, then drag its ring to move it": "将其固定在当前位置，然后拖动其圆环来移动",
+  "Drag to move the loupe": "拖动以移动放大镜"
+}
